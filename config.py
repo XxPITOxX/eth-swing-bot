@@ -38,6 +38,13 @@ class BotConfig:
     tp2_pct: float
     use_atr_dynamic_sl_tp: bool
 
+    # Gate 5: Volatility & News-Shock Circuit Breaker (Capital Preservation)
+    enable_circuit_breaker: bool
+    cb_max_atr_spike_ratio: float
+    cb_max_candle_range_pct: float
+    cb_max_1h_swing_pct: float
+    cb_max_atr_pct: float
+
     poll_interval_seconds: int
     state_file: Path
 
@@ -67,6 +74,11 @@ class BotConfig:
             tp1_pct=float(os.getenv("TP1_PCT", "0.020")),
             tp2_pct=float(os.getenv("TP2_PCT", "0.045")),
             use_atr_dynamic_sl_tp=_get_bool("USE_ATR_DYNAMIC_SL_TP", True),
+            enable_circuit_breaker=_get_bool("ENABLE_CIRCUIT_BREAKER", True),
+            cb_max_atr_spike_ratio=float(os.getenv("CB_MAX_ATR_SPIKE_RATIO", "2.2")),
+            cb_max_candle_range_pct=float(os.getenv("CB_MAX_CANDLE_RANGE_PCT", "0.028")),
+            cb_max_1h_swing_pct=float(os.getenv("CB_MAX_1H_SWING_PCT", "0.048")),
+            cb_max_atr_pct=float(os.getenv("CB_MAX_ATR_PCT", "0.015")),
             poll_interval_seconds=int(os.getenv("POLL_INTERVAL_SECONDS", "30")),
             state_file=BASE_DIR / "bot_state.json",
         )

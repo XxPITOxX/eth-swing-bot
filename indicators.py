@@ -60,4 +60,10 @@ def enrich_indicators(df: pd.DataFrame) -> pd.DataFrame:
 
     out["vol_sma20"] = out["volume"].rolling(20).mean()
     out["vol_ratio"] = out["volume"] / out["vol_sma20"].replace(0, 1e-10)
+
+    # Chỉ số phục vụ Chốt 5 (Volatility Circuit Breaker - Cầu chì bảo vệ vốn)
+    out["atr_sma50"] = out["atr"].rolling(50, min_periods=20).mean()
+    out["atr_spike_ratio"] = out["atr"] / out["atr_sma50"].replace(0, 1e-10)
+    out["atr_pct"] = out["atr"] / out["close"].replace(0, 1e-10)
+    out["candle_range_pct"] = (out["high"] - out["low"]) / out["low"].replace(0, 1e-10)
     return out

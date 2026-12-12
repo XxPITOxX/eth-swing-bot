@@ -12,9 +12,10 @@ Bot giao dịch tự động **ETH/USDT Futures** trên Binance, được thiế
    - **Auto-Breakeven:** Ngay khi TP1 khớp, bot tự động hủy SL cũ và **dời Stop Loss của 50% còn lại về Giá Vào Lệnh (+0.12% bù phí)** -> biến phần lệnh còn lại thành giao dịch **không rủi ro** để gồng sóng lớn tới **TP2 (3.2% – 5.5%)**.
 3. **Kiểm soát Max Drawdown (~11% ngân sách):**
    - Stop Loss ban đầu được đặt trực tiếp lên server Binance (`STOP_MARKET` theo `MARK_PRICE`) ở khoảng **1.8% – 3.2%** biến động giá ETH (tương đương rủi ro tối đa **~$1.5 – $2.5**, tức **~7.5% – 12.5%** tổng vốn $20, rất xa điểm thanh lý ~18.5% của đòn bẩy x5).
-4. **Chiến lược Đa Khung Thời Gian (`1H` + `15m`):**
-   - **Khung `1H`:** Lọc xu hướng chính bằng `EMA 20` và `EMA 50` (không đánh ngược sóng lớn).
-   - **Khung `15m`:** Bắt điểm vào khi `EMA 20` cắt `EMA 50` hoặc khi giá hồi về test `EMA 20` rút chân thuận xu hướng, kết hợp bộ lọc `RSI(14)` và `MACD Histogram`.
+4. **Chiến lược Đa Khung Thời Gian (`1H` + `15m`) & 5 Chốt Lọc An Toàn:**
+   - **Khung `1H` (Chốt 1):** Lọc xu hướng chính bằng `EMA 20` và `EMA 50` (không đánh ngược sóng lớn).
+   - **Khung `15m` (Chốt 2, 3, 4):** Bắt điểm vào khi `EMA 20` cắt `EMA 50` hoặc khi giá hồi về test `EMA 20` rút chân thuận xu hướng, kết hợp bộ lọc `MACD Histogram` và `RSI(14)` chống mua đỉnh/bán đáy.
+   - **Chốt 5 — Cầu chì bảo vệ vốn (Volatility & News-Shock Circuit Breaker):** Tự động khóa cả `LONG` lẫn `SHORT` khi phát hiện bão tin tức / sập giật râu bất thường (`ATR` tăng đột biến `> 2.2x` trung bình nền, 1 nến `15m` giật `> 2.8%`, hoặc biên độ 1 giờ giật `> 4.8%`), chờ thị trường ổn định trở lại mới giao dịch tiếp.
 
 ---
 

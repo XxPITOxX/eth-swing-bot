@@ -62,7 +62,11 @@ class BinanceFuturesClient:
             self.exchange.set_margin_mode(self.cfg.margin_mode, self.symbol)
         except Exception as exc:
             msg = str(exc)
-            if "-4046" not in msg and "No need to change margin type" not in msg:
+            if (
+                "-4046" not in msg
+                and "-4067" not in msg
+                and "No need to change margin type" not in msg
+            ):
                 logger.warning(f"Lưu ý khi set margin mode ({self.cfg.margin_mode}): {msg}")
 
         # Cài đặt Đòn bẩy (x5)

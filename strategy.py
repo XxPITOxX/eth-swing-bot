@@ -88,6 +88,36 @@ def evaluate_swing_strategy(
     else:
         htf_bias = "NEUTRAL"
 
+    # Đánh giá Chốt 5 - Cầu chì bảo vệ vốn (quét 4 nến 15m đã đóng = 1h + nến đang chạy trực tiếp)
+    recent_window = df_ltf.iloc[-5:]
+    max_recent_candle_range = float(recent_window["candle_range_pct"].max())
+    window_high = max(float(recent_window["high"].max()), entry_ref)
+    window_low = min(float(recent_window["low"].min()), entry_ref)
+    window_1h_swing_pct = (window_high - window_low) / max(window_low, 1e-10)
+    atr_spike_ratio = float(c["atr_spike_ratio"]) if pd.notna(c["atr_spike_ratio"]) else 1.0
+    atr_pct = float(c["atr_pct"])
+
+    cb_reasons = []
+    if cfg.enable_circuit_breaker:
+        if atr_spike_ratio > cfg.cb_max_atr_spike_ratio:
+            cb_reasons.append(
+                f"ATR vọt {atr_spike_ratio:.2f}x > {cfg.cb_max_atr_spike_ratio:.2f}x"
+            )
+        if max_recent_candle_range > cfg.cb_max_candle_range_pct:
+            cb_reasons.append(
+                f"Nến 15m giật sốc {max_recent_candle_range*100:.2f}% > {cfg.cb_max_candle_range_pct*100:.2f}%"
+            )
+        if window_1h_swing_pct > cfg.cb_max_1h_swing_pct:
+            cb_reasons.append(
+                f"Biên độ 1h quá gắt {window_1h_swing_pct*100:.2f}% > {cfg.cb_max_1h_swing_pct*100:.2f}%"
+            )
+        if atr_pct > cfg.cb_max_atr_pct:
+            cb_reasons.append(
+                f"ATR/Giá={atr_pct*100:.2f}% > {cfg.cb_max_atr_pct*100:.2f}%"
+            )
+
+    cb_tripped = len(cb_reasons) > 0
+
     metrics = {
         "live_price": round(entry_ref, 2),
         "ltf_close": round(float(c["close"]), 2),
@@ -101,7 +131,35 @@ def evaluate_swing_strategy(
         "htf_ema50": round(float(h["ema50"]), 2),
         "htf_rsi": round(float(h["rsi"]), 2),
         "htf_ema20_rising": bool(h["ema20"] >= h_prev["ema20"]),
+        "cb_enabled": cfg.enable_circuit_breaker,
+        "cb_tripped": cb_tripped,
+        "cb_reasons": cb_reasons,
+        "cb_atr_spike_ratio": round(atr_spike_ratio, 2),
+        "cb_max_15m_range_pct": round(max_recent_candle_range * 100, 2),
+        "cb_1h_swing_pct": round(window_1h_swing_pct * 100, 2),
+        "cb_atr_pct": round(atr_pct * 100, 2),
     }
+
+    # Chốt 5: Nếu cầu chì ngắt mạch kích hoạt -> Khóa cả LONG lẫn SHORT để giữ vốn tuyệt đối
+    if cb_tripped:
+        ref_side = "SHORT" if htf_bias == "BEARISH" else "LONG"
+        sl, tp1, tp2, sl_p, tp1_p, tp2_p = calculate_sl_tp_levels(ref_side, entry_ref, atr_val, cfg)
+        return TradePlan(
+            action="HOLD",
+            reason=(
+                f"[CHỐT 5 - CẦU CHÌ BẢO VỆ VỐN] Khóa cả LONG & SHORT do bão biến động "
+                f"({'; '.join(cb_reasons)})"
+            ),
+            htf_bias=htf_bias,
+            entry_price=entry_ref,
+            sl_price=sl,
+            tp1_price=tp1,
+            tp2_price=tp2,
+            sl_pct_actual=sl_p,
+            tp1_pct_actual=tp1_p,
+            tp2_pct_actual=tp2_p,
+            metrics=metrics,
+        )
 
     # 2. Điều kiện vào LONG trên khung 15m
     ltf_uptrend = c["ema20"] > c["ema50"]

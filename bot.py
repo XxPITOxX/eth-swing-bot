@@ -70,6 +70,17 @@ def print_status_report(client: BinanceFuturesClient, cfg: BotConfig, logger: lo
         f"• Khung {cfg.timeframe:<4}        : Close={m['ltf_close']} | EMA20={m['ltf_ema20']} | "
         f"EMA50={m['ltf_ema50']} | RSI={m['ltf_rsi']} | ATR={m['ltf_atr']} | MACD_H={m['ltf_macd_hist']}"
     )
+    if not m["cb_enabled"]:
+        cb_status_str = "ĐANG TẮT"
+    elif m["cb_tripped"]:
+        cb_status_str = f"ĐANG NGẮT MẠCH BẢO VỆ VỐN ({'; '.join(m['cb_reasons'])})"
+    else:
+        cb_status_str = (
+            f"AN TOÀN (ATR Spike={m['cb_atr_spike_ratio']}x/{cfg.cb_max_atr_spike_ratio}x | "
+            f"Max nến 15m={m['cb_max_15m_range_pct']}%/{cfg.cb_max_candle_range_pct*100:.1f}% | "
+            f"Biên độ 1h={m['cb_1h_swing_pct']}%/{cfg.cb_max_1h_swing_pct*100:.1f}%)"
+        )
+    print(f"• Chốt 5 (Cầu chì)  : {cb_status_str}")
     print(f"• Tín hiệu hiện tại : [{plan.action}] - {plan.reason}")
     print(
         f"• Mức SL/TP tham chiếu: SL={client.round_price(plan.sl_price)} (-{plan.sl_pct_actual*100:.2f}%) | "
